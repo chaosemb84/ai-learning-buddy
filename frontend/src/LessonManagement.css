@@ -1,0 +1,125 @@
+
+.lesson-management {
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid #35405a;
+  border-radius: 13px;
+  background: #101827;
+}
+
+.lesson-management-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.lesson-management-heading h3 {
+  margin: 8px 0 5px;
+  color: #f3f5ff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 19px;
+}
+
+.lesson-management-heading p {
+  margin: 0;
+  color: #8793aa;
+  font-size: 11px;
+}
+
+.lesson-management-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 24px;
+}
+
+.lesson-form-panel {
+  padding: 17px;
+  border: 1px solid #29364d;
+  border-radius: 10px;
+  background: #141e30;
+}
+
+.lesson-item {
+  display: flex;
+  gap: 13px;
+  padding: 14px;
+  border: 1px solid #29364d;
+  border-radius: 9px;
+  background: #0d1422;
+}
+
+.lesson-number {
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #8d68ff22;
+  color: #b399ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lesson-item-content {
+  min-width: 0;
+}
+
+.lesson-item h4 {
+  margin: 0 0 6px;
+  color: #f3f5ff;
+  font-size: 12px;
+}
+
+.lesson-item p {
+  margin: 0 0 9px;
+  color: #929fb5;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  color: #aab4c8;
+  font-size: 9px;
+}
+
+.lesson-preview {
+  color: #8ce2bd;
+  font-weight: 700;
+}
+
+.lesson-preview-toggle {
+  display: flex !important;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 9px !important;
+  color: #b9c3d7;
+  font-size: 11px;
+}
+
+.lesson-preview-toggle input {
+  width: auto;
+  accent-color: #9775ff;
+}
+
+@media (max-width: 800px) {
+  .lesson-management-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .lesson-management {
+    padding: 15px;
+  }
+
+  .lesson-management-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

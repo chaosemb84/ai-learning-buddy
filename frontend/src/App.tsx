@@ -20,6 +20,7 @@ import {
 
 import Auth from './Auth'
 import './App.css'
+import AdminCourseManagement from './AdminCourseManagement'
 
 type Track = {
   id: string
@@ -164,6 +165,17 @@ function Dashboard({
               </button>
             )
           })}
+          {user.role === 'ADMIN' && (
+  <button
+    className={`nav-item ${
+      activeNav === 'Course Management' ? 'active' : ''
+    }`}
+    onClick={() => setActiveNav('Course Management')}
+  >
+    <BookOpen size={19} />
+    <span>Course Management</span>
+  </button>
+)}
         </nav>
 
         <div className="sidebar-bottom">
@@ -219,7 +231,10 @@ function Dashboard({
             </button>
           </div>
         </header>
-
+        {activeNav === 'Course Management' && user.role === 'ADMIN' ? (
+          <AdminCourseManagement user={user} />
+        ) : (
+          <>
         {/* Welcome section */}
 
         <section className="welcome-section">
@@ -441,6 +456,8 @@ function Dashboard({
           <span>•</span>
           Building better developers with AI.
         </footer>
+         </>
+        )}
       </main>
     </div>
   )

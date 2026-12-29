@@ -75,6 +75,19 @@ public class CourseService {
                 .toList();
     }
 
+    // Retrieve all courses for administrators, including drafts
+@Transactional(readOnly = true)
+public List<CourseResponse> getAllCoursesForAdmin() {
+    return courseRepository.findAll()
+            .stream()
+            .sorted(java.util.Comparator.comparing(
+                    Course::getTitle,
+                    String.CASE_INSENSITIVE_ORDER
+            ))
+            .map(this::toCourseResponse)
+            .toList();
+}
+
     // Retrieve courses under a learning track
     @Transactional(readOnly = true)
     public List<CourseResponse> getCoursesByTrack(String trackId) {
