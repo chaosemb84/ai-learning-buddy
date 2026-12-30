@@ -47,11 +47,16 @@ export default function Auth({ onLogin }: AuthProps) {
         body: JSON.stringify(payload),
       })
 
-      const data = await response.json()
-
       if (!response.ok) {
+        const contentType = response.headers.get('content-type') ?? ''
+        const data = contentType.includes('json')
+          ? await response.json()
+          : { message: (await response.text()).trim() }
+
         throw new Error(data.error || data.message || 'Authentication failed')
       }
+
+      const data = await response.json()
 
       if (mode === 'register') {
         setSuccess('Account created successfully! Please sign in.')

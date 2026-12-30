@@ -412,3 +412,478 @@
   margin-top: 14px;
 }
 
+.admin-publish-button {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.admin-publish-button:hover {
+  opacity: 0.85;
+}
+
+.published-status {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(34, 197, 94, 0.12);
+  color: #4ade80;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-course-management {
+  padding: 38px 0 30px;
+}
+
+.admin-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 220px;
+  color: #aab4c8;
+  font-size: 13px;
+}
+
+.spin {
+  animation: admin-spin 1s linear infinite;
+}
+
+@keyframes admin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.admin-page-header,
+.admin-list-heading,
+.admin-section-heading,
+.admin-course-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.admin-page-header {
+  margin-bottom: 28px;
+}
+
+.admin-page-header h1 {
+  margin: 10px 0 7px;
+  color: #f3f5ff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(26px, 3vw, 36px);
+}
+
+.admin-page-header p,
+.admin-list-heading p,
+.admin-course-detail-heading p {
+  margin: 0;
+  color: #8793aa;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.admin-primary-button,
+.admin-secondary-button,
+.admin-back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.admin-primary-button {
+  flex-shrink: 0;
+  background: linear-gradient(100deg, #7955e8, #526be9);
+  color: #fff;
+}
+
+.admin-primary-button:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.admin-secondary-button,
+.admin-back-button {
+  border-color: #3a4560;
+  background: #171f30;
+  color: #c3cce0;
+}
+
+.admin-secondary-button:hover:not(:disabled),
+.admin-back-button:hover {
+  border-color: #6955a8;
+  background: #211b3c;
+  color: #e0d7ff;
+}
+
+.admin-primary-button:disabled,
+.admin-secondary-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px 15px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.admin-alert-error {
+  border-color: #a94355;
+  background: #4a1c2a55;
+  color: #ffb4c0;
+}
+
+.admin-alert-success {
+  border-color: #287e61;
+  background: #123c3155;
+  color: #8ce2bd;
+}
+
+.admin-form-card,
+.admin-course-list-section {
+  min-width: 0;
+  margin-bottom: 22px;
+  padding: 23px;
+  border: 1px solid #253047;
+  border-radius: 14px;
+  background: linear-gradient(155deg, #161f31, #111827);
+}
+
+.admin-section-heading {
+  justify-content: flex-start;
+  margin-bottom: 22px;
+  color: #b399ff;
+}
+
+.admin-section-heading h2,
+.admin-section-heading h3 {
+  margin: 0;
+  color: #f3f5ff;
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.admin-section-heading h2 {
+  font-size: 17px;
+}
+
+.admin-section-heading h3 {
+  font-size: 15px;
+}
+
+.admin-form {
+  display: grid;
+  gap: 17px;
+}
+
+.admin-form label {
+  display: grid;
+  gap: 8px;
+  color: #b9c3d7;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-form input,
+.admin-form textarea,
+.admin-form select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #303c54;
+  border-radius: 8px;
+  outline: none;
+  background: #0d1422;
+  color: #f3f5ff;
+  padding: 12px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.admin-form textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.admin-form input:focus,
+.admin-form textarea:focus,
+.admin-form select:focus {
+  border-color: #9474ff;
+  box-shadow: 0 0 0 3px #8b6af122;
+}
+
+.admin-form-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.admin-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.admin-module-panel {
+  margin-top: 0;
+}
+
+.admin-back-button {
+  padding-left: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.admin-course-detail-heading {
+  align-items: flex-start;
+  margin-bottom: 28px;
+}
+
+.admin-course-detail-heading h2 {
+  margin: 8px 0;
+  color: #f3f5ff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 23px;
+}
+
+.admin-status {
+  flex-shrink: 0;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-status.draft {
+  background: #61491e55;
+  color: #ffd27d;
+}
+
+.admin-status.published {
+  background: #15543f66;
+  color: #8ce2bd;
+}
+
+.admin-module-heading {
+  justify-content: space-between;
+  padding-top: 20px;
+  border-top: 1px solid #253047;
+}
+
+.admin-module-heading > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-inline-form {
+  margin-bottom: 20px;
+  padding: 17px;
+  border: 1px solid #29364d;
+  border-radius: 10px;
+  background: #0d1422;
+}
+
+.admin-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 30px 12px;
+  color: #8793aa;
+  text-align: center;
+}
+
+.admin-empty-state h3,
+.admin-empty-state p {
+  margin: 0;
+}
+
+.admin-empty-state h3 {
+  color: #dce3f3;
+  font-size: 14px;
+}
+
+.admin-module-list {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-module-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid #29364d;
+  border-radius: 10px;
+  background: #0d1422;
+}
+
+.admin-module-info {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.admin-module-info h4 {
+  margin: 0 0 5px;
+  color: #f3f5ff;
+  font-size: 12px;
+}
+
+.admin-module-info p {
+  margin: 0;
+  color: #929fb5;
+  font-size: 10px;
+}
+
+.admin-lesson-container {
+  grid-column: 1 / -1;
+}
+
+.admin-list-heading {
+  margin-bottom: 22px;
+}
+
+.admin-list-heading h2 {
+  margin: 0 0 6px;
+  color: #f3f5ff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+}
+
+.admin-course-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.admin-stat-card {
+  display: grid;
+  gap: 7px;
+  padding: 14px 16px;
+  border: 1px solid #29364d;
+  border-radius: 9px;
+  background: #0d1422;
+}
+
+.admin-stat-card span {
+  color: #8793aa;
+  font-size: 10px;
+}
+
+.admin-stat-card strong {
+  color: #f3f5ff;
+  font-size: 20px;
+}
+
+.admin-course-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 14px;
+}
+
+.admin-course-card {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #29364d;
+  border-radius: 10px;
+  background: #0d1422;
+}
+
+.admin-course-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.admin-course-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 10px;
+  background: #8d68ff22;
+  color: #b399ff;
+}
+
+.admin-course-card h3 {
+  margin: 0 0 8px;
+  color: #f3f5ff;
+  font-size: 15px;
+}
+
+.admin-course-description {
+  margin: 0 0 14px;
+  color: #929fb5;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.admin-course-meta {
+  gap: 8px 12px;
+}
+
+.admin-course-actions {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.published-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 700px) {
+  .admin-course-management {
+    padding-top: 26px;
+  }
+
+  .admin-page-header,
+  .admin-course-detail-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-form-row,
+  .admin-course-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-form-card,
+  .admin-course-list-section {
+    padding: 17px;
+  }
+
+  .admin-module-card {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+}

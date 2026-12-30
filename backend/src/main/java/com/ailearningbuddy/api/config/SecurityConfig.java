@@ -30,14 +30,16 @@ public class SecurityConfig {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
-    // CORS configuration for GitHub Codespaces frontend
+    // Allow GitHub Codespaces previews and local frontend development.
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of(
-            "https://ubiquitous-space-tribble-66769r9wv5h56xw-5173.app.github.dev"
+        configuration.setAllowedOriginPatterns(List.of(
+            "https://*.app.github.dev",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173"
         ));
 
         configuration.setAllowedMethods(List.of(

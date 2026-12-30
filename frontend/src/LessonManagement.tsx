@@ -26,9 +26,6 @@ type LessonManagementProps = {
   user: AuthUser
 }
 
-const API_BASE_URL =
-  'https://ubiquitous-space-tribble-66769r9wv5h56xw-8080.app.github.dev'
-
 export default function LessonManagement({
   moduleId,
   moduleTitle,
@@ -60,7 +57,7 @@ export default function LessonManagement({
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/modules/${moduleId}/lessons`,
+        `/api/modules/${moduleId}/lessons`,
         {
           method: 'GET',
           headers,
@@ -113,7 +110,7 @@ export default function LessonManagement({
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/modules/${moduleId}/lessons`,
+        `/api/modules/${moduleId}/lessons`,
         {
           method: 'POST',
           headers,

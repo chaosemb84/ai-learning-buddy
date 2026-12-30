@@ -1,14 +1,15 @@
 
 import { useCallback, useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
 import {
   BookOpen,
   Plus,
   Layers,
   RefreshCw,
-  FileText,
+  Send,
   CheckCircle,
-  Upload,
+  ChevronDown,
+  ChevronUp,
+  AlertCircle,
 } from 'lucide-react'
 
 import LessonManagement from './LessonManagement'
@@ -26,6 +27,7 @@ type AuthUser = {
 type Track = {
   id: string
   title: string
+  category?: string
 }
 
 type Course = {
@@ -48,13 +50,9 @@ type CourseModule = {
   lessonCount: number
 }
 
-const API_BASE_URL = 'https://ubiquitous-space-tribble-66769r9wv5h56xw-8080.app.github.dev'
+const API_BASE_URL = '/api'
 
-export default function AdminCourseManagement({
-  user,
-}: {
-  user: AuthUser
-}) {
+function AdminCourseManagement({ user }: { user: AuthUser }) {
   const [tracks, setTracks] = useState<Track[]>([])
   const [courses, setCourses] = useState<Course[]>([])
   const [modules, setModules] = useState<CourseModule[]>([])
@@ -63,24 +61,40 @@ export default function AdminCourseManagement({
   const [selectedModule, setSelectedModule] =
     useState<CourseModule | null>(null)
 
+  const [showCreateForm, setShowCreateForm] = useState(false)
+  const [showModuleForm, setShowModuleForm] = useState(false)
+
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [publishingCourseId, setPublishingCourseId] = useState<string | null>(
+    null
+  )
+
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [level, setLevel] = useState('Beginner')
-  const [durationWeeks, setDurationWeeks] = useState(4)
-  const [learningTrackId, setLearningTrackId] = useState('')
+  const [courseForm, setCourseForm] = useState({
+    title: '',
+    description: '',
+    level: 'Beginner',
+    durationWeeks: 4,
+    learningTrackId: '',
+  })
 
-  const [moduleTitle, setModuleTitle] = useState('')
-  const [moduleDescription, setModuleDescription] = useState('')
-  const [moduleSequence, setModuleSequence] = useState(1)
+  const [moduleForm, setModuleForm] = useState({
+    title: '',
+    description: '',
+    sequenceNumber: 1,
+  })
 
-  const headers = {
+  const authHeaders = {
     Authorization: `${user.tokenType} ${user.accessToken}`,
     'Content-Type': 'application/json',
+  }
+
+  const handleApiError = (message: string) => {
+    setError(message)
+    setSuccess('')
   }
 
   const loadData = useCallback(async () => {
@@ -89,9 +103,17 @@ export default function AdminCourseManagement({
 
     try {
       const [tracksResponse, coursesResponse] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/tracks`, { headers }),
-        fetch(`${API_BASE_URL}/api/admin/courses`, { headers }),
+        fetch(`${API_BASE_URL}/tracks`, {
+          headers: authHeaders,
+        }),
+        fetch(`${API_BASE_URL}/admin/courses`, {
+          headers: authHeaders,
+        }),
       ])
+
+      if (tracksResponse.status === 401 || coursesResponse.status === 401) {
+        throw new Error('Your session has expired. Please sign in again.')
+      }
 
       if (!tracksResponse.ok || !coursesResponse.ok) {
         throw new Error('Unable to load course management data.')
@@ -103,12 +125,24 @@ export default function AdminCourseManagement({
       setTracks(tracksData)
       setCourses(coursesData)
 
-      if (!learningTrackId && tracksData.length > 0) {
-        setLearningTrackId(tracksData[0].id)
+      setCourseForm(previous => ({
+        ...previous,
+        learningTrackId:
+          previous.learningTrackId || tracksData[0]?.id || '',
+      }))
+
+      if (selectedCourse) {
+        const refreshedCourse = coursesData.find(
+          course => course.id === selectedCourse.id
+        )
+
+        setSelectedCourse(refreshedCourse ?? null)
       }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to load data.'
+      handleApiError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to connect to the learning server.'
       )
     } finally {
       setLoading(false)
@@ -119,60 +153,63 @@ export default function AdminCourseManagement({
     void loadData()
   }, [loadData])
 
-  async function handleCreateCourse(event: FormEvent<HTMLFormElement>) {
+  const handleCreateCourse = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault()
+    setSaving(true)
     setError('')
     setSuccess('')
-    setSaving(true)
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/courses`, {
+      const response = await fetch(`${API_BASE_URL}/courses`, {
         method: 'POST',
-        headers,
+        headers: authHeaders,
         body: JSON.stringify({
-          title,
-          description,
-          level,
-          durationWeeks,
-          learningTrackId,
+          ...courseForm,
+          durationWeeks: Number(courseForm.durationWeeks),
         }),
       })
 
-      const result = await response.json().catch(() => null)
-
       if (!response.ok) {
-        throw new Error(
-          result?.message || 'Unable to create course.'
-        )
+        const message = await response.text()
+        throw new Error(message || 'Unable to create course.')
       }
 
-      setSuccess(`Course "${title}" created successfully.`)
-      setTitle('')
-      setDescription('')
-      setLevel('Beginner')
-      setDurationWeeks(4)
+      const createdCourse: Course = await response.json()
+
+      setSuccess(`Course "${createdCourse.title}" created successfully.`)
+      setCourseForm({
+        title: '',
+        description: '',
+        level: 'Beginner',
+        durationWeeks: 4,
+        learningTrackId: tracks[0]?.id || '',
+      })
+      setShowCreateForm(false)
 
       await loadData()
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to create course.'
+      handleApiError(
+        err instanceof Error ? err.message : 'Course creation failed.'
       )
     } finally {
       setSaving(false)
     }
   }
 
-  async function openModules(course: Course) {
-    setError('')
-    setSuccess('')
+  const openModules = async (course: Course) => {
     setSelectedCourse(course)
     setSelectedModule(null)
     setModules([])
+    setShowModuleForm(false)
+    setError('')
+    setSuccess('')
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/courses/${course.id}/modules`,
-        { headers }
+        `${API_BASE_URL}/courses/${course.id}/modules`,
+        { headers: authHeaders }
       )
 
       if (!response.ok) {
@@ -180,359 +217,564 @@ export default function AdminCourseManagement({
       }
 
       const data: CourseModule[] = await response.json()
-
       setModules(data)
-      setModuleSequence(data.length + 1)
     } catch (err) {
-      setError(
+      handleApiError(
         err instanceof Error ? err.message : 'Unable to load modules.'
       )
     }
   }
 
-  async function handleCreateModule(event: FormEvent<HTMLFormElement>) {
+  const handleCreateModule = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault()
 
     if (!selectedCourse) return
 
+    setSaving(true)
     setError('')
     setSuccess('')
-    setSaving(true)
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/courses/${selectedCourse.id}/modules`,
+        `${API_BASE_URL}/courses/${selectedCourse.id}/modules`,
         {
           method: 'POST',
-          headers,
+          headers: authHeaders,
           body: JSON.stringify({
-            title: moduleTitle,
-            description: moduleDescription,
-            sequenceNumber: moduleSequence,
+            ...moduleForm,
+            sequenceNumber: Number(moduleForm.sequenceNumber),
           }),
         }
       )
 
-      const result = await response.json().catch(() => null)
-
       if (!response.ok) {
-        throw new Error(
-          result?.message || 'Unable to create module.'
-        )
+        const message = await response.text()
+        throw new Error(message || 'Unable to create module.')
       }
 
-      setSuccess(`Module "${moduleTitle}" created successfully.`)
-      setModuleTitle('')
-      setModuleDescription('')
+      const createdModule: CourseModule = await response.json()
+
+      setSuccess(`Module "${createdModule.title}" created successfully.`)
+      setModuleForm({
+        title: '',
+        description: '',
+        sequenceNumber: modules.length + 2,
+      })
+      setShowModuleForm(false)
 
       await openModules(selectedCourse)
       await loadData()
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to create module.'
+      handleApiError(
+        err instanceof Error ? err.message : 'Module creation failed.'
       )
     } finally {
       setSaving(false)
     }
   }
 
-  async function handlePublishCourse(course: Course) {
+  const handlePublishCourse = async (course: Course) => {
     const confirmed = window.confirm(
-      `Are you sure you want to publish "${course.title}"?`
+      `Are you sure you want to publish "${course.title}"? It will become available in the learner course catalogue.`
     )
 
     if (!confirmed) return
 
+    setPublishingCourseId(course.id)
     setError('')
     setSuccess('')
-    setSaving(true)
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/courses/${course.id}/publish`,
+        `${API_BASE_URL}/courses/${course.id}/publish`,
         {
           method: 'PATCH',
-          headers,
+          headers: authHeaders,
         }
       )
 
-      const result = await response.json().catch(() => null)
-
       if (!response.ok) {
-        throw new Error(
-          result?.message || 'Unable to publish course.'
-        )
+        const message = await response.text()
+        throw new Error(message || 'Unable to publish course.')
       }
 
-      setSuccess(`"${course.title}" published successfully.`)
+      const publishedCourse: Course = await response.json()
+
+      setSuccess(
+        `"${publishedCourse.title}" has been published successfully.`
+      )
+
       await loadData()
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to publish course.'
+      handleApiError(
+        err instanceof Error ? err.message : 'Course publishing failed.'
       )
     } finally {
-      setSaving(false)
+      setPublishingCourseId(null)
     }
   }
 
+  const closeCourseDetails = () => {
+    setSelectedCourse(null)
+    setSelectedModule(null)
+    setModules([])
+    setShowModuleForm(false)
+  }
+
+  if (loading && courses.length === 0) {
+    return (
+      <section className="admin-course-management">
+        <div className="admin-loading">
+          <RefreshCw size={20} className="spin" />
+          <span>Loading course management...</span>
+        </div>
+      </section>
+    )
+  }
+
   return (
-    <div className="admin-course-management">
-      <div className="admin-course-heading">
+    <section className="admin-course-management">
+      <div className="admin-page-header">
         <div>
-          <h2>Course Management</h2>
-          <p>Create courses, organise modules and manage lessons.</p>
+          <span className="admin-eyebrow">ADMIN WORKSPACE</span>
+          <h1>Course Management</h1>
+          <p>Create courses, organize modules and lessons, and publish learning content.</p>
         </div>
 
         <button
-          type="button"
-          className="admin-manage-button"
-          onClick={() => void loadData()}
-          disabled={loading}
+          className="admin-primary-button"
+          onClick={() => {
+            setShowCreateForm(!showCreateForm)
+            setSuccess('')
+            setError('')
+          }}
         >
-          <RefreshCw size={16} />
-          Refresh
+          <Plus size={18} />
+          Create Course
         </button>
       </div>
 
-      {error && <div className="admin-error">{error}</div>}
-      {success && <div className="admin-success">{success}</div>}
+      {error && (
+        <div className="admin-alert admin-alert-error">
+          <AlertCircle size={18} />
+          <span>{error}</span>
+        </div>
+      )}
 
-      <div className="admin-course-layout">
-        <section className="admin-course-form">
-          <h3>
-            <Plus size={18} /> Create New Course
-          </h3>
+      {success && (
+        <div className="admin-alert admin-alert-success">
+          <CheckCircle size={18} />
+          <span>{success}</span>
+        </div>
+      )}
 
-          <form onSubmit={handleCreateCourse}>
-            <label>Course Title</label>
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="e.g. Core Java & Java 21"
-              required
-            />
-
-            <label>Description</label>
-            <textarea
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder="Describe the course..."
-              rows={4}
-              required
-            />
-
-            <label>Learning Track</label>
-            <select
-              value={learningTrackId}
-              onChange={(event) => setLearningTrackId(event.target.value)}
-              required
-            >
-              <option value="">Select a learning track</option>
-              {tracks.map((track) => (
-                <option key={track.id} value={track.id}>
-                  {track.title}
-                </option>
-              ))}
-            </select>
-
-            <label>Difficulty Level</label>
-            <select
-              value={level}
-              onChange={(event) => setLevel(event.target.value)}
-            >
-              <option value="Beginner">Beginner</option>
-              <option value="Intermediate">Intermediate</option>
-              <option value="Advanced">Advanced</option>
-            </select>
-
-            <label>Duration (Weeks)</label>
-            <input
-              type="number"
-              min="1"
-              value={durationWeeks}
-              onChange={(event) =>
-                setDurationWeeks(Number(event.target.value))
-              }
-              required
-            />
-
-            <button
-              type="submit"
-              className="admin-primary-button"
-              disabled={saving || !learningTrackId}
-            >
-              <Plus size={17} />
-              {saving ? 'Saving...' : 'Create Course'}
-            </button>
-          </form>
-        </section>
-
-        <section className="admin-course-list">
-          <h3>
-            <BookOpen size={18} /> Existing Courses
-          </h3>
-
-          {loading ? (
-            <p>Loading courses...</p>
-          ) : courses.length === 0 ? (
-            <p>No courses created yet.</p>
-          ) : (
-            courses.map((course) => (
-              <div className="admin-course-card" key={course.id}>
-                <div className="admin-course-card-header">
-                  <div>
-                    <h4>{course.title}</h4>
-                    <p>{course.description}</p>
-                  </div>
-
-                  <span
-                    className={
-                      course.status === 'PUBLISHED'
-                        ? 'admin-status-published'
-                        : 'admin-status-draft'
-                    }
-                  >
-                    {course.status}
-                  </span>
-                </div>
-
-                <div className="admin-course-meta">
-                  <span>{course.level}</span>
-                  <span>{course.durationWeeks} weeks</span>
-                  <span>{course.moduleCount} modules</span>
-                </div>
-
-                <div className="admin-course-actions">
-                  <button
-                    type="button"
-                    className="admin-manage-button"
-                    onClick={() => void openModules(course)}
-                  >
-                    <Layers size={15} />
-                    Manage Modules
-                  </button>
-
-                  {course.status === 'DRAFT' && (
-                    <button
-                      type="button"
-                      className="admin-publish-button"
-                      onClick={() => void handlePublishCourse(course)}
-                      disabled={saving}
-                    >
-                      <Upload size={15} />
-                      Publish Course
-                    </button>
-                  )}
-
-                  {course.status === 'PUBLISHED' && (
-                    <span className="admin-status-published">
-                      <CheckCircle size={15} />
-                      Published
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </section>
-      </div>
-
-      {selectedCourse && (
-        <section className="admin-module-panel">
-          <div className="admin-module-heading">
-            <div>
-              <h3>Module Management</h3>
-              <p>{selectedCourse.title}</p>
-            </div>
+      {showCreateForm && (
+        <div className="admin-form-card">
+          <div className="admin-section-heading">
+            <BookOpen size={20} />
+            <h2>Create New Course</h2>
           </div>
 
-          <div className="admin-module-layout">
-            <form onSubmit={handleCreateModule}>
-              <h4>Add New Module</h4>
-
-              <label>Module Title</label>
+          <form onSubmit={handleCreateCourse} className="admin-form">
+            <label>
+              Course Title
               <input
-                value={moduleTitle}
-                onChange={(event) => setModuleTitle(event.target.value)}
-                placeholder="e.g. Java Fundamentals and OOP"
                 required
+                value={courseForm.title}
+                onChange={event =>
+                  setCourseForm({
+                    ...courseForm,
+                    title: event.target.value,
+                  })
+                }
+                placeholder="Example: Core Java & Java 21"
               />
+            </label>
 
-              <label>Description</label>
+            <label>
+              Description
               <textarea
-                value={moduleDescription}
-                onChange={(event) =>
-                  setModuleDescription(event.target.value)
-                }
+                required
                 rows={3}
-                placeholder="Module description..."
-                required
-              />
-
-              <label>Sequence Number</label>
-              <input
-                type="number"
-                min="1"
-                value={moduleSequence}
-                onChange={(event) =>
-                  setModuleSequence(Number(event.target.value))
+                value={courseForm.description}
+                onChange={event =>
+                  setCourseForm({
+                    ...courseForm,
+                    description: event.target.value,
+                  })
                 }
-                required
+                placeholder="Describe the learning outcomes and course content."
               />
+            </label>
+
+            <div className="admin-form-row">
+              <label>
+                Learning Track
+                <select
+                  required
+                  value={courseForm.learningTrackId}
+                  onChange={event =>
+                    setCourseForm({
+                      ...courseForm,
+                      learningTrackId: event.target.value,
+                    })
+                  }
+                >
+                  <option value="">Select a learning track</option>
+                  {tracks.map(track => (
+                    <option key={track.id} value={track.id}>
+                      {track.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Level
+                <select
+                  value={courseForm.level}
+                  onChange={event =>
+                    setCourseForm({
+                      ...courseForm,
+                      level: event.target.value,
+                    })
+                  }
+                >
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+              </label>
+
+              <label>
+                Duration (Weeks)
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={courseForm.durationWeeks}
+                  onChange={event =>
+                    setCourseForm({
+                      ...courseForm,
+                      durationWeeks: Number(event.target.value),
+                    })
+                  }
+                />
+              </label>
+            </div>
+
+            <div className="admin-form-actions">
+              <button
+                type="button"
+                className="admin-secondary-button"
+                onClick={() => setShowCreateForm(false)}
+              >
+                Cancel
+              </button>
 
               <button
                 type="submit"
                 className="admin-primary-button"
                 disabled={saving}
               >
-                <Plus size={16} />
-                Add Module
+                {saving ? 'Creating...' : 'Create Course'}
               </button>
-            </form>
+            </div>
+          </form>
+        </div>
+      )}
 
+      {selectedCourse ? (
+        <div className="admin-form-card admin-module-panel">
+          <div className="admin-section-heading">
+            <button
+              className="admin-back-button"
+              onClick={closeCourseDetails}
+            >
+              ← Back to Courses
+            </button>
+          </div>
+
+          <div className="admin-course-detail-heading">
             <div>
-              <h4>Course Modules</h4>
+              <span className="admin-eyebrow">COURSE CURRICULUM</span>
+              <h2>{selectedCourse.title}</h2>
+              <p>{selectedCourse.description}</p>
+            </div>
 
-              {modules.length === 0 ? (
-                <p>No modules added yet.</p>
-              ) : (
-                modules.map((module) => (
-                  <div className="admin-module-item" key={module.id}>
-                    <div className="admin-module-number">
-                      {module.sequenceNumber}
+            <span
+              className={`admin-status ${
+                selectedCourse.status === 'PUBLISHED'
+                  ? 'published'
+                  : 'draft'
+              }`}
+            >
+              {selectedCourse.status}
+            </span>
+          </div>
+
+          <div className="admin-section-heading admin-module-heading">
+            <div>
+              <Layers size={20} />
+              <h3>Course Modules</h3>
+            </div>
+
+            <button
+              className="admin-primary-button"
+              onClick={() => {
+                setShowModuleForm(!showModuleForm)
+                setModuleForm({
+                  title: '',
+                  description: '',
+                  sequenceNumber: modules.length + 1,
+                })
+              }}
+            >
+              <Plus size={17} />
+              Add Module
+            </button>
+          </div>
+
+          {showModuleForm && (
+            <form
+              onSubmit={handleCreateModule}
+              className="admin-form admin-inline-form"
+            >
+              <label>
+                Module Title
+                <input
+                  required
+                  value={moduleForm.title}
+                  onChange={event =>
+                    setModuleForm({
+                      ...moduleForm,
+                      title: event.target.value,
+                    })
+                  }
+                  placeholder="Example: Java Fundamentals and OOP"
+                />
+              </label>
+
+              <label>
+                Description
+                <textarea
+                  rows={2}
+                  value={moduleForm.description}
+                  onChange={event =>
+                    setModuleForm({
+                      ...moduleForm,
+                      description: event.target.value,
+                    })
+                  }
+                  placeholder="Describe this module."
+                />
+              </label>
+
+              <label>
+                Sequence Number
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={moduleForm.sequenceNumber}
+                  onChange={event =>
+                    setModuleForm({
+                      ...moduleForm,
+                      sequenceNumber: Number(event.target.value),
+                    })
+                  }
+                />
+              </label>
+
+              <div className="admin-form-actions">
+                <button
+                  type="button"
+                  className="admin-secondary-button"
+                  onClick={() => setShowModuleForm(false)}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="admin-primary-button"
+                  disabled={saving}
+                >
+                  {saving ? 'Saving...' : 'Save Module'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {modules.length === 0 ? (
+            <div className="admin-empty-state">
+              <Layers size={28} />
+              <h3>No modules added yet</h3>
+              <p>Add the first module to start building this course.</p>
+            </div>
+          ) : (
+            <div className="admin-module-list">
+              {modules.map(module => (
+                <div className="admin-module-card" key={module.id}>
+                  <div className="admin-module-info">
+                    <span className="admin-module-number">
+                      {String(module.sequenceNumber).padStart(2, '0')}
+                    </span>
+                    <div>
+                      <h4>{module.title}</h4>
+                      <p>
+                        {module.lessonCount} lesson
+                        {module.lessonCount === 1 ? '' : 's'}
+                      </p>
                     </div>
-
-                    <div className="admin-module-content">
-                      <strong>{module.title}</strong>
-                      <p>{module.description}</p>
-                      <span>
-                        {module.lessonCount} lessons
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="admin-manage-button"
-                      onClick={() => setSelectedModule(module)}
-                    >
-                      <FileText size={15} />
-                      Manage Lessons
-                    </button>
                   </div>
-                ))
-              )}
+
+                  <button
+                    className="admin-secondary-button"
+                    onClick={() =>
+                      setSelectedModule(
+                        selectedModule?.id === module.id ? null : module
+                      )
+                    }
+                  >
+                    {selectedModule?.id === module.id
+                      ? 'Close Lessons'
+                      : 'Manage Lessons'}
+                    {selectedModule?.id === module.id ? (
+                      <ChevronUp size={16} />
+                    ) : (
+                      <ChevronDown size={16} />
+                    )}
+                  </button>
+
+                  {selectedModule?.id === module.id && (
+                    <div className="admin-lesson-container">
+                      <LessonManagement
+                        moduleId={module.id}
+                        user={user}
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="admin-course-list-section">
+          <div className="admin-list-heading">
+            <div>
+              <h2>All Courses</h2>
+              <p>Manage drafts and published learning content.</p>
+            </div>
+
+            <button
+              className="admin-secondary-button"
+              onClick={() => void loadData()}
+              disabled={loading}
+            >
+              <RefreshCw size={16} />
+              Refresh
+            </button>
+          </div>
+
+          <div className="admin-course-stats">
+            <div className="admin-stat-card">
+              <span>Total Courses</span>
+              <strong>{courses.length}</strong>
+            </div>
+            <div className="admin-stat-card">
+              <span>Drafts</span>
+              <strong>
+                {courses.filter(course => course.status === 'DRAFT').length}
+              </strong>
+            </div>
+            <div className="admin-stat-card">
+              <span>Published</span>
+              <strong>
+                {
+                  courses.filter(course => course.status === 'PUBLISHED')
+                    .length
+                }
+              </strong>
             </div>
           </div>
 
-          {selectedModule && (
-            <LessonManagement
-              moduleId={selectedModule.id}
-              moduleTitle={selectedModule.title}
-              user={user}
-            />
+          {courses.length === 0 ? (
+            <div className="admin-empty-state">
+              <BookOpen size={30} />
+              <h3>No courses available</h3>
+              <p>Create your first course to get started.</p>
+            </div>
+          ) : (
+            <div className="admin-course-grid">
+              {courses.map(course => (
+                <article className="admin-course-card" key={course.id}>
+                  <div className="admin-course-card-top">
+                    <span className="admin-course-icon">
+                      <BookOpen size={21} />
+                    </span>
+
+                    <span
+                      className={`admin-status ${
+                        course.status === 'PUBLISHED'
+                          ? 'published'
+                          : 'draft'
+                      }`}
+                    >
+                      {course.status}
+                    </span>
+                  </div>
+
+                  <h3>{course.title}</h3>
+                  <p className="admin-course-description">
+                    {course.description}
+                  </p>
+
+                  <div className="admin-course-meta">
+                    <span>{course.learningTrackTitle}</span>
+                    <span>{course.level}</span>
+                    <span>{course.durationWeeks} weeks</span>
+                    <span>{course.moduleCount} modules</span>
+                  </div>
+
+                  <div className="admin-course-actions">
+                    <button
+                      className="admin-secondary-button"
+                      onClick={() => void openModules(course)}
+                    >
+                      <Layers size={16} />
+                      Manage Modules
+                    </button>
+
+                    {course.status === 'DRAFT' ? (
+                      <button
+                        className="admin-publish-button"
+                        onClick={() => void handlePublishCourse(course)}
+                        disabled={publishingCourseId === course.id}
+                      >
+                        <Send size={16} />
+                        {publishingCourseId === course.id
+                          ? 'Publishing...'
+                          : 'Publish Course'}
+                      </button>
+                    ) : (
+                      <span className="published-status">
+                        <CheckCircle size={16} />
+                        Published
+                      </span>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
           )}
-        </section>
+        </div>
       )}
-    </div>
+    </section>
   )
 }
+
+export default AdminCourseManagement
